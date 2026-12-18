@@ -395,23 +395,10 @@ class EditorPlayState extends MusicBeatSubstate
 					swagNote.tail.push(sustainNote);
 
 					sustainNote.correctionOffset = swagNote.height / 2;
-					if(!PlayState.isPixelStage)
-					{
-						if(oldNote.isSustainNote)
-						{
-							oldNote.scale.y *= Note.SUSTAIN_SIZE / oldNote.frameHeight;
-							oldNote.scale.y /= playbackRate;
-							oldNote.resizeByRatio(curStepCrochet / Conductor.stepCrochet);
-						}
 
-						if(ClientPrefs.data.downScroll)
+					if(oldNote.isSustainNote) oldNote.fixSustainScale(songSpeed, playbackRate, curStepCrochet / Conductor.stepCrochet);
+					if(ClientPrefs.data.downScroll)
 							sustainNote.correctionOffset = 0;
-					}
-					else if(oldNote.isSustainNote)
-					{
-						oldNote.scale.y /= playbackRate;
-						oldNote.resizeByRatio(curStepCrochet / Conductor.stepCrochet);
-					}
 
 					if (sustainNote.mustPress) sustainNote.x += FlxG.width / 2; // general offset
 					else if(ClientPrefs.data.middleScroll)

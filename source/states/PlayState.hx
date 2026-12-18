@@ -647,11 +647,7 @@ class PlayState extends MusicBeatState
 		if(generatedMusic)
 		{
 			var ratio:Float = value / songSpeed; //funny word huh
-			if(ratio != 1)
-			{
-				for (note in notes.members) note.resizeByRatio(ratio);
-				for (note in unspawnNotes) note.resizeByRatio(ratio);
-			}
+			if(ratio != 1) updateSustainInfo(songSpeed, playbackRate, ratio);
 		}
 		songSpeed = value;
 		noteKillOffset = Math.max(Conductor.stepCrochet, 350 / songSpeed * playbackRate);
@@ -668,11 +664,7 @@ class PlayState extends MusicBeatState
 			FlxG.sound.music.pitch = value;
 
 			var ratio:Float = playbackRate / value; //funny word huh
-			if(ratio != 1)
-			{
-				for (note in notes.members) note.resizeByRatio(ratio);
-				for (note in unspawnNotes) note.resizeByRatio(ratio);
-			}
+			if(ratio != 1) updateSustainInfo(songSpeed, playbackRate, ratio);
 		}
 		playbackRate = value;
 		FlxG.animationTimeScale = value;
@@ -1403,23 +1395,10 @@ class PlayState extends MusicBeatState
 						swagNote.tail.push(sustainNote);
 
 						sustainNote.correctionOffset = swagNote.height / 2;
-						if(!PlayState.isPixelStage)
-						{
-							if(oldNote.isSustainNote)
-							{
-								oldNote.scale.y *= Note.SUSTAIN_SIZE / oldNote.frameHeight;
-								oldNote.scale.y /= playbackRate;
-								oldNote.resizeByRatio(curStepCrochet / Conductor.stepCrochet);
-							}
 
-							if(ClientPrefs.data.downScroll)
-								sustainNote.correctionOffset = 0;
-						}
-						else if(oldNote.isSustainNote)
-						{
-							oldNote.scale.y /= playbackRate;
-							oldNote.resizeByRatio(curStepCrochet / Conductor.stepCrochet);
-						}
+						if(oldNote.isSustainNote) oldNote.fixSustainScale(songSpeed, playbackRate, curStepCrochet / Conductor.stepCrochet);
+						if(ClientPrefs.data.downScroll)
+							sustainNote.correctionOffset = 0;
 
 						if (sustainNote.mustPress) sustainNote.x += FlxG.width / 2; // general offset
 						else if(ClientPrefs.data.middleScroll)
@@ -1566,6 +1545,12 @@ class PlayState extends MusicBeatState
 			babyArrow.playerPosition();
 		}
 	}
+
+	function updateSustainInfo(currentSpeed:Float, currentRate:Float, ?ratio:Float) {
+		for (note in notes.members) note.fixSustainScale(currentSpeed, currentRate, (ratio != null ? ratio : null));
+		for (uNote in unspawnNotes) uNote.fixSustainScale(currentSpeed, currentRate, (ratio != null ? ratio : null));
+	}
+
 
 	override function openSubState(SubState:FlxSubState)
 	{
