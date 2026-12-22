@@ -32,6 +32,7 @@ typedef CharacterFile = {
 typedef AnimArray = {
 	var anim:String;
 	var name:String;
+	@:optional var label:String;
 	var fps:Int;
 	var loop:Bool;
 	var indices:Array<Int>;
@@ -145,7 +146,7 @@ class Character extends FlxSprite
 	{
 		isAnimateAtlas = false;
 
-		#if flxanimate
+		#if flixel_animate
 		var animToFind:String = Paths.getPath('images/' + json.image + '/Animation.json', TEXT);
 		if (#if MODS_ALLOWED FileSystem.exists(animToFind) || #end Assets.exists(animToFind))
 			isAnimateAtlas = true;
@@ -158,11 +159,10 @@ class Character extends FlxSprite
 		{
 			frames = Paths.getMultiAtlas(json.image.split(','));
 		}
-		#if flxanimate
+		#if flixel_animate
 		else
 		{
 			atlas = new FlxAnimate();
-			atlas.showPivot = false;
 			try
 			{
 				Paths.loadAnimateAtlas(atlas, json.image);
@@ -205,24 +205,21 @@ class Character extends FlxSprite
 			for (anim in animationsArray) {
 				var animAnim:String = '' + anim.anim;
 				var animName:String = '' + anim.name;
+				var animLabel:String = (anim.label != null ? anim.label : '');
 				var animFps:Int = anim.fps;
 				var animLoop:Bool = !!anim.loop; //Bruh
 				var animIndices:Array<Int> = anim.indices;
 
-				if(!isAnimateAtlas)
-				{
+				if(!isAnimateAtlas) {
 					if(animIndices != null && animIndices.length > 0)
 						animation.addByIndices(animAnim, animName, animIndices, "", animFps, animLoop);
 					else
 						animation.addByPrefix(animAnim, animName, animFps, animLoop);
 				}
-				#if flxanimate
+				#if flixel_animate
 				else
 				{
-					if(animIndices != null && animIndices.length > 0)
-						atlas.anim.addBySymbolIndices(animAnim, animName, animIndices, animFps, animLoop);
-					else
-						atlas.anim.addBySymbol(animAnim, animName, animFps, animLoop);
+					addAtlasAnimation(atlas, animAnim, animName, animLabel, animFps, animLoop, animIndices);
 				}
 				#end
 
@@ -230,7 +227,7 @@ class Character extends FlxSprite
 				else addOffset(anim.anim, 0, 0);
 			}
 		}
-		#if flxanimate
+		#if flixel_animate
 		if(isAnimateAtlas) copyAtlasValues();
 		#end
 		//trace('Loaded file to character ' + curCharacter);
@@ -240,7 +237,7 @@ class Character extends FlxSprite
 	{
 		if(isAnimateAtlas) atlas.update(elapsed);
 
-		if(debugMode || (!isAnimateAtlas && animation.curAnim == null) || (isAnimateAtlas && (atlas.anim.curInstance == null || atlas.anim.curSymbol == null)))
+		if(debugMode || (!isAnimateAtlas && animation.curAnim == null) || (isAnimateAtlas && atlas.anim.curAnim == null))
 		{
 			super.update(elapsed);
 			return;
@@ -305,7 +302,7 @@ class Character extends FlxSprite
 
 	inline public function isAnimationNull():Bool
 	{
-		return !isAnimateAtlas ? (animation.curAnim == null) : (atlas.anim.curInstance == null || atlas.anim.curSymbol == null);
+		return !isAnimateAtlas ? (animation.curAnim == null) : atlas.anim.curAnim == null;
 	}
 
 	var _lastPlayedAnimation:String;
@@ -317,7 +314,7 @@ class Character extends FlxSprite
 	public function isAnimationFinished():Bool
 	{
 		if(isAnimationNull()) return false;
-		return !isAnimateAtlas ? animation.curAnim.finished : atlas.anim.finished;
+		return !isAnimateAtlas ? animation.curAnim.finished : atlas.anim.curAnim.finished;
 	}
 
 	public function finishAnimation():Void
@@ -325,7 +322,7 @@ class Character extends FlxSprite
 		if(isAnimationNull()) return;
 
 		if(!isAnimateAtlas) animation.curAnim.finish();
-		else atlas.anim.curFrame = atlas.anim.length - 1;
+		else atlas.anim.curAnim.finish();
 	}
 
 	public function hasAnimation(anim:String):Bool
@@ -337,7 +334,7 @@ class Character extends FlxSprite
 	private function get_animPaused():Bool
 	{
 		if(isAnimationNull()) return false;
-		return !isAnimateAtlas ? animation.curAnim.paused : atlas.anim.isPlaying;
+		return !isAnimateAtlas ? animation.curAnim.paused : atlas.anim.curAnim.paused;
 	}
 	private function set_animPaused(value:Bool):Bool
 	{
@@ -345,8 +342,8 @@ class Character extends FlxSprite
 		if(!isAnimateAtlas) animation.curAnim.paused = value;
 		else
 		{
-			if(value) atlas.pauseAnimation();
-			else atlas.resumeAnimation();
+			if(value) atlas.anim.pause();
+			else atlas.anim.resume();
 		}
 
 		return value;
@@ -467,8 +464,37 @@ class Character extends FlxSprite
 	// special thanks ne_eo for the references, you're the goat!!
 	@:allow(states.editors.CharacterEditorState)
 	public var isAnimateAtlas(default, null):Bool = false;
-	#if flxanimate
+	#if flixel_animate
 	public var atlas:FlxAnimate;
+
+	public static function addAtlasAnimation(target:FlxAnimate, anim:String, name:String, label:String, fps:Float, loop:Bool, indices:Array<Int>) {
+		var useIndices:Bool = (indices != null && indices.length > 0);
+		label = label != null ? label.trim() : '';
+
+		if(label.length > 0 && target.library != null) {
+			var timeline = null;
+			if(name != null && name.length > 0 && target.library.existsSymbol(name))
+				timeline = target.library.getSymbol(name).timeline;
+
+			target.anim.remove(anim);
+			if(useIndices)
+				target.anim.addByFrameLabelIndices(anim, label, indices, fps, loop, null, null, timeline);
+			else
+				target.anim.addByFrameLabel(anim, label, fps, loop, null, null, timeline);
+
+			var added = target.anim.getByName(anim);
+			if(added != null && added.numFrames > 0) return;
+
+			target.anim.remove(anim);
+			trace('Frame label "$label" not usable for animation "$anim", trying symbol "$name"');
+		}
+
+		if(useIndices)
+			target.anim.addBySymbolIndices(anim, name, indices, fps, loop);
+		else
+			target.anim.addBySymbol(anim, name, fps, loop);
+	}
+	
 	public override function draw()
 	{
 		var lastAlpha:Float = alpha;
@@ -481,7 +507,7 @@ class Character extends FlxSprite
 
 		if(isAnimateAtlas)
 		{
-			if(atlas.anim.curInstance != null)
+			if(atlas.anim.curAnim != null)
 			{
 				copyAtlasValues();
 				atlas.draw();

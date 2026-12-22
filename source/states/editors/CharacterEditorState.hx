@@ -292,7 +292,6 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 					if(animateGhost == null) //If I created the animateGhost on create() and you didn't load an atlas, it would crash the game on destroy, so we create it here
 					{
 						animateGhost = new FlxAnimate(ghost.x, ghost.y);
-						animateGhost.showPivot = false;
 						insert(members.indexOf(ghost), animateGhost);
 						animateGhost.active = false;
 					}
@@ -300,12 +299,9 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 					if(animateGhost == null || animateGhostImage != character.imageFile)
 						Paths.loadAnimateAtlas(animateGhost, character.imageFile);
 					
-					if(myAnim.indices != null && myAnim.indices.length > 0)
-						animateGhost.anim.addBySymbolIndices('anim', myAnim.name, myAnim.indices, 0, false);
-					else
-						animateGhost.anim.addBySymbol('anim', myAnim.name, 0, false);
+					Character.addAtlasAnimation(animateGhost, 'anim', myAnim.name, myAnim.label, 0, false, myAnim.indices);
 
-					animateGhost.anim.play('anim', true, false, character.atlas.anim.curFrame);
+					animateGhost.anim.play('anim', true, false, character.atlas.anim.curAnim.curFrame);
 					animateGhost.anim.pause();
 
 					animateGhostImage = character.imageFile;
@@ -472,6 +468,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 	var animationDropDown:PsychUIDropDownMenu;
 	var animationInputText:PsychUIInputText;
 	var animationNameInputText:PsychUIInputText;
+	var animationLabelInputText:PsychUIInputText;
 	var animationIndicesInputText:PsychUIInputText;
 	var animationFramerate:PsychUINumericStepper;
 	var animationLoopCheckBox:PsychUICheckBox;
@@ -481,22 +478,24 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 		animationInputText = new PsychUIInputText(15, 85, 80, '', 8);
 		animationNameInputText = new PsychUIInputText(animationInputText.x, animationInputText.y + 35, 150, '', 8);
-		animationIndicesInputText = new PsychUIInputText(animationNameInputText.x, animationNameInputText.y + 40, 250, '', 8);
-		animationFramerate = new PsychUINumericStepper(animationInputText.x + 170, animationInputText.y, 1, 24, 0, 240, 0);
-		animationLoopCheckBox = new PsychUICheckBox(animationNameInputText.x + 170, animationNameInputText.y - 1, "Should it Loop?", 100);
+		animationLabelInputText = new PsychUIInputText(animationNameInputText.x, animationNameInputText.y + 40, 150, '', 8);
+		animationIndicesInputText = new PsychUIInputText(animationNameInputText.x, animationNameInputText.y + 80, 250, '', 8);
+		animationFramerate = new PsychUINumericStepper(animationInputText.x + 170, animationInputText.y - 30, 1, 24, 0, 240, 0);
+
+		animationLoopCheckBox = new PsychUICheckBox(animationNameInputText.x + 170, animationNameInputText.y, "Should it Loop?", 100);
 
 		animationDropDown = new PsychUIDropDownMenu(15, animationInputText.y - 55, [''], function(selectedAnimation:Int, pressed:String) {
 			var anim:AnimArray = character.animationsArray[selectedAnimation];
 			animationInputText.text = anim.anim;
 			animationNameInputText.text = anim.name;
+			animationLabelInputText.text = anim.label;
 			animationLoopCheckBox.checked = anim.loop;
 			animationFramerate.value = anim.fps;
-
 			var indicesStr:String = anim.indices.toString();
 			animationIndicesInputText.text = indicesStr.substr(1, indicesStr.length - 2);
 		});
 
-		var addUpdateButton:PsychUIButton = new PsychUIButton(70, animationIndicesInputText.y + 60, "Add/Update", function() {
+		var addUpdateButton:PsychUIButton = new PsychUIButton(70, animationIndicesInputText.y + 20, "Add/Update", function() {
 			var indicesText:String = animationIndicesInputText.text.trim();
 			var indices:Array<Int> = [];
 			if(indicesText.length > 0)
@@ -536,7 +535,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 					if(character.hasAnimation(animationInputText.text))
 					{
 						if(!character.isAnimateAtlas) character.animation.remove(animationInputText.text);
-						else @:privateAccess character.atlas.anim.animsMap.remove(animationInputText.text);
+						else character.atlas.anim.remove(animationInputText.text);
 					}
 					character.animationsArray.remove(anim);
 				}
@@ -555,7 +554,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 			trace('Added/Updated animation: ' + animationInputText.text);
 		});
 
-		var removeButton:PsychUIButton = new PsychUIButton(180, animationIndicesInputText.y + 60, "Remove", function() {
+		var removeButton:PsychUIButton = new PsychUIButton(180, animationIndicesInputText.y + 20, "Remove", function() {
 			for (anim in character.animationsArray)
 				if(animationInputText.text == anim.anim)
 				{
@@ -564,7 +563,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 					if(character.hasAnimation(anim.anim))
 					{
 						if(!character.isAnimateAtlas) character.animation.remove(anim.anim);
-						else @:privateAccess character.atlas.anim.animsMap.remove(anim.anim);
+						else character.atlas.anim.remove(anim.anim);
 						character.animOffsets.remove(anim.anim);
 						character.animationsArray.remove(anim);
 					}
@@ -585,10 +584,12 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		tab_group.add(new FlxText(animationInputText.x, animationInputText.y - 18, 100, 'Animation name:'));
 		tab_group.add(new FlxText(animationFramerate.x, animationFramerate.y - 18, 100, 'Framerate:'));
 		tab_group.add(new FlxText(animationNameInputText.x, animationNameInputText.y - 18, 150, 'Animation Symbol Name/Tag:'));
+		tab_group.add(new FlxText(animationLabelInputText.x, animationLabelInputText.y - 18, 170, 'ATLAS ONLY - Animation Label:'));
 		tab_group.add(new FlxText(animationIndicesInputText.x, animationIndicesInputText.y - 18, 170, 'ADVANCED - Animation Indices:'));
 
 		tab_group.add(animationInputText);
 		tab_group.add(animationNameInputText);
+		tab_group.add(animationLabelInputText);
 		tab_group.add(animationIndicesInputText);
 		tab_group.add(animationFramerate);
 		tab_group.add(animationLoopCheckBox);
@@ -804,7 +805,6 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		if(Paths.fileExists('images/' + character.imageFile + '/Animation.json', TEXT))
 		{
 			character.atlas = new FlxAnimate();
-			character.atlas.showPivot = false;
 			try
 			{
 				Paths.loadAnimateAtlas(character.atlas, character.imageFile);
@@ -1010,10 +1010,10 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 				frames = character.animation.curAnim.curFrame;
 				length = character.animation.curAnim.numFrames;
 			}
-			else if(character.isAnimateAtlas && character.atlas.anim != null)
+			else if(character.isAnimateAtlas && character.atlas.anim.curAnim != null)
 			{
-				frames = character.atlas.anim.curFrame;
-				length = character.atlas.anim.length;
+				frames = character.atlas.anim.curAnim.curFrame;
+				length = character.atlas.anim.curAnim.numFrames;
 			}
 
 			if(length >= 0)
@@ -1028,7 +1028,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 					{
 						frames = FlxMath.wrap(frames + Std.int(isLeft ? -shiftMult : shiftMult), 0, length-1);
 						if(!character.isAnimateAtlas) character.animation.curAnim.curFrame = frames;
-						else character.atlas.anim.curFrame = frames;
+						else character.atlas.anim.curAnim.curFrame = frames;
 						holdingFrameElapsed -= 0.1;
 					}
 				}
@@ -1207,7 +1207,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 			character.addOffset(anim, 0, 0);
 	}
 
-	inline function newAnim(anim:String, name:String):AnimArray
+	inline function newAnim(anim:String, name:String, ?label:String = ''):AnimArray
 	{
 		return {
 			offsets: [0, 0],
@@ -1215,7 +1215,8 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 			fps: 24,
 			anim: anim,
 			indices: [],
-			name: name
+			name: name,
+			label: label
 		};
 	}
 
