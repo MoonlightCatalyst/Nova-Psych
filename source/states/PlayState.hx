@@ -1773,6 +1773,9 @@ class PlayState extends MusicBeatState
 
 				var index:Int = unspawnNotes.indexOf(dunceNote);
 				unspawnNotes.splice(index, 1);
+
+				//hopefully this fixes BPM change gaps
+				updateSustainInfo(songSpeed, playbackRate, ((60 / Conductor.bpm * 1000 / 4.0) / Conductor.stepCrochet));
 			}
 		}
 
