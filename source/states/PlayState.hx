@@ -3448,7 +3448,7 @@ class PlayState extends MusicBeatState
 		#if LUA_ALLOWED
 		if(exclusions == null) exclusions = [];
 		for (script in luaArray) {
-			if(exclusions.contains(script.scriptName))
+			if (script.closed || exclusions.contains(script.scriptName))
 				continue;
 
 			script.set(variable, arg);
@@ -3460,7 +3460,7 @@ class PlayState extends MusicBeatState
 		#if HSCRIPT_ALLOWED
 		if(exclusions == null) exclusions = [];
 		for (script in hscriptArray) {
-			if(exclusions.contains(script.origin))
+			if (script == null || exclusions.contains(script.origin))
 				continue;
 
 			script.set(variable, arg);
