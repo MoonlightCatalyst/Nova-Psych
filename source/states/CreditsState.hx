@@ -39,14 +39,22 @@ class CreditsState extends MusicBeatState
 
 		var defaultList:Array<Array<String>> = [ //Name - Icon name - Description - Link - BG Color
 			["Nova Psych Creator"],
-			["Moonlight_Catalyst", "moonlight_catalyst", "Creator and head of this Fork", "https://x.com/MoonieCatalyst", "D168FF"],
+			["Moonlight_Catalyst", "moonlight_catalyst", "Creator and head of this Fork", "https://x.com/MoonieCatalyst", "64437A"],
+			[""],
+			[""],
+			["Nova Psych Contributors"],
+			["Pumpsuki", "none", "Provided better base Note Spritesheets for Sustains", "https://github.com/PartnerCapPikachu/FNaS-in-Haxe", "FF7FB6"],
+			["Betpowo", "none", "Created the better RGB Note Spritesheet for Default Notes", "https://betpowo.github.io/", "300035"],
+			[""],
 			[""],
 			["Psych Engine Team"],
 			["Shadow Mario", "shadowmario", "Main Programmer and Head of Psych Engine", "https://ko-fi.com/shadowmario", "444444"],
 			["Riveren", "riveren", "Main Artist/Animator of Psych Engine", "https://x.com/riverennn", "14967B"],
 			[""],
+			[""],
 			["Former Engine Members"],
 			["bb-panzu", "bb", "Ex-Programmer of Psych Engine", "https://x.com/bbsub3", "3E813A"],
+			[""],
 			[""],
 			["Engine Contributors"],
 			["crowplexus", "crowplexus", "Linux Support, HScript Iris, Input System v3, and Other PRs",	"https://twitter.com/IamMorwen", "CFCFCF"],
@@ -61,11 +69,13 @@ class CreditsState extends MusicBeatState
 			["superpowers04", "superpowers04", "LUA JIT Fork", "https://x.com/superpowers04", "B957ED"],
 			["CheemsAndFriends", "cheems", "Creator of FlxAnimate", "https://x.com/CheemsnFriendos", "E1E1E1"],
 			[""],
+			[""],
 			["Funkin' Crew"],
 			["ninjamuffin99", "ninjamuffin99", "Programmer of Friday Night Funkin'", "https://x.com/ninja_muffin99", "CF2D2D"],
 			["PhantomArcade", "phantomarcade", "Animator of Friday Night Funkin'", "https://x.com/PhantomArcade3K",	"FADC45"],
 			["evilsk8r", "evilsk8r", "Artist of Friday Night Funkin'", "https://x.com/evilsk8r", "5ABD4B"],
 			["kawaisprite", "kawaisprite", "Composer of Friday Night Funkin'", "https://x.com/kawaisprite", "378FC7"],
+			[""],
 			[""],
 			["Psych Engine Discord"],
 			["Join the Psych Ward!", "discord", "", "https://discord.gg/2ka77eMXDv", "5165F6"]
@@ -99,6 +109,7 @@ class CreditsState extends MusicBeatState
 
 				var icon:AttachedSprite = new AttachedSprite(str);
 				if(str.endsWith('-pixel')) icon.antialiasing = false;
+				if (credit[1].toLowerCase() == 'none') icon.visible = false;
 				icon.xAdd = optionText.width + 10;
 				icon.sprTracker = optionText;
 	

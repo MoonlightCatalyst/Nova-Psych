@@ -39,7 +39,7 @@ typedef AnimArray = {
 	var offsets:Array<Int>;
 }
 
-class Character extends FlxSprite
+class Character extends FlxAnimate
 {
 	/**
 	 * In case a character is missing, it will use this on its place
@@ -162,6 +162,7 @@ class Character extends FlxSprite
 		#if flixel_animate
 		else
 		{
+			useRenderTexture = true;
 			atlas = new FlxAnimate();
 			try
 			{
