@@ -490,74 +490,48 @@ class Paths
 	}
 	#end
 
-	#if flxanimate
+	#if flixel_animate
 	public static function loadAnimateAtlas(spr:FlxAnimate, folderOrImg:Dynamic, spriteJson:Dynamic = null, animationJson:Dynamic = null)
 	{
-		var changedAnimJson = false;
-		var changedAtlasJson = false;
-		var changedImage = false;
-		
-		if(spriteJson != null)
-		{
-			changedAtlasJson = true;
-			spriteJson = File.getContent(spriteJson);
+		var maps:Array<animate.FlxAnimateFrames.SpritemapInput> = [];
+		var isPath:Bool = Std.isOfType(folderOrImg, String);
+		var key:String = '$folderOrImg|$spriteJson|$animationJson';
+		var anims:String = null;
+		if(animationJson != null) anims = File.getContent(animationJson);
+		else if(isPath) {
+			key += '|' + getPath('images/$folderOrImg/Animation.json', TEXT);
+			anims = getTextFromFile('images/$folderOrImg/Animation.json');
 		}
 
-		if(animationJson != null) 
-		{
-			changedAnimJson = true;
-			animationJson = File.getContent(animationJson);
-		}
-
-		// is folder or image path
-		if(Std.isOfType(folderOrImg, String))
-		{
-			var originalPath:String = folderOrImg;
-			for (i in 0...10)
-			{
-				var st:String = '$i';
-				if(i == 0) st = '';
-
-				if(!changedAtlasJson)
-				{
-					spriteJson = getTextFromFile('images/$originalPath/spritemap$st.json');
-					if(spriteJson != null)
-					{
-						//trace('found Sprite Json');
-						changedImage = true;
-						changedAtlasJson = true;
-						folderOrImg = image('$originalPath/spritemap$st');
-						break;
-					}
-				}
-				else if(fileExists('images/$originalPath/spritemap$st.png', IMAGE))
-				{
-					//trace('found Sprite PNG');
-					changedImage = true;
-					folderOrImg = image('$originalPath/spritemap$st');
+		if(isPath) {
+			for (i in 0...10) {
+				var name:String = '$folderOrImg/spritemap' + (i == 0 ? '' : '$i');
+				if(spriteJson != null) {
+					if(!fileExists('images/$name.png', IMAGE)) continue;
+					maps.push({source: image(name), json: clean(File.getContent(spriteJson))});
 					break;
 				}
-			}
-
-			if(!changedImage)
-			{
-				//trace('Changing folderOrImg to FlxGraphic');
-				changedImage = true;
-				folderOrImg = image(originalPath);
-			}
-
-			if(!changedAnimJson)
-			{
-				//trace('found Animation Json');
-				changedAnimJson = true;
-				animationJson = getTextFromFile('images/$originalPath/Animation.json');
+				var data:String = getTextFromFile('images/$name.json');
+				if(data != null) maps.push({source: image(name), json: clean(data)});
 			}
 		}
 
-		//trace(folderOrImg);
-		//trace(spriteJson);
-		//trace(animationJson);
-		spr.loadAtlasEx(folderOrImg, spriteJson, animationJson);
+		if(maps.length == 0 && spriteJson != null)
+			maps.push({source: isPath ? image(folderOrImg) : folderOrImg, json: clean(File.getContent(spriteJson))});
+
+		if(anims == null || maps.length == 0) {
+			FlxG.log.warn('Incomplete texture atlas: $folderOrImg');
+			return;
+		}
+
+		var atlasFrames = animate.FlxAnimateFrames.fromAnimate(clean(anims), maps, null, key);
+		if(atlasFrames != null) {
+			atlasFrames.parent.persist = true;
+			spr.frames = atlasFrames;
+		}
 	}
+
+	static function clean(text:String):String
+		return StringTools.replace(text, String.fromCharCode(0xFEFF), '');
 	#end
 }

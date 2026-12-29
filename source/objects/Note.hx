@@ -149,19 +149,19 @@ class Note extends FlxSprite
 	public var hitsound:String = 'hitsound';
 
 	private function set_multSpeed(value:Float):Float {
-		resizeByRatio(value / multSpeed);
+		fixSustainScale(PlayState.instance.songSpeed, PlayState.instance.playbackRate, value / multSpeed);
 		multSpeed = value;
 		//trace('fuck cock');
 		return value;
 	}
 
-	public function resizeByRatio(ratio:Float) //haha funny twitter shit
-	{
-		if(isSustainNote && animation.curAnim != null && !animation.curAnim.name.endsWith('end'))
-		{
-			scale.y *= ratio;
-			updateHitbox();
-		}
+	public function fixSustainScale(speed:Float, rate:Float, ?ratio:Float) {
+		if (!isSustainNote || animation.name.endsWith('end')) return;
+
+		final cr = Conductor.getBPMFromSeconds(strumTime + FlxMath.EPSILON);
+		scale.y = (((cr.stepCrochet * 0.45 * speed) / rate) / frameHeight);
+		if (ratio != null) scale.y *= ratio;
+		updateHitbox();
 	}
 
 	private function set_texture(value:String):String {
@@ -289,6 +289,8 @@ class Note extends FlxSprite
 
 			animation.play(colArray[noteData % colArray.length] + 'holdend');
 
+			final usedScale = (PlayState.isPixelStage ? PlayState.daPixelZoom : 0.7);
+			scale.set(usedScale, usedScale);
 			updateHitbox();
 
 			offsetX -= width / 2;
@@ -299,22 +301,7 @@ class Note extends FlxSprite
 			if (prevNote.isSustainNote)
 			{
 				prevNote.animation.play(colArray[prevNote.noteData % colArray.length] + 'hold');
-
-				prevNote.scale.y *= Conductor.stepCrochet / 100 * 1.05;
-				if(createdFrom != null && createdFrom.songSpeed != null) prevNote.scale.y *= createdFrom.songSpeed;
-
-				if(PlayState.isPixelStage) {
-					prevNote.scale.y *= 1.19;
-					prevNote.scale.y *= (6 / height); //Auto adjust note size
-				}
-				prevNote.updateHitbox();
-				// prevNote.setGraphicSize();
-			}
-
-			if(PlayState.isPixelStage)
-			{
-				scale.y *= PlayState.daPixelZoom;
-				updateHitbox();
+				fixSustainScale(PlayState.instance.songSpeed, PlayState.instance.playbackRate);
 			}
 			earlyHitMult = 0;
 		}
@@ -394,7 +381,7 @@ class Note extends FlxSprite
 				var graphic = Paths.image('pixelUI/' + skinPixel + skinPostfix);
 				loadGraphic(graphic, true, Math.floor(graphic.width / 4), Math.floor(graphic.height / 5));
 			}
-			setGraphicSize(Std.int(width * PlayState.daPixelZoom));
+			scale.set(PlayState.daPixelZoom, PlayState.daPixelZoom);
 			loadPixelNoteAnims();
 			antialiasing = false;
 
@@ -442,7 +429,7 @@ class Note extends FlxSprite
 		}
 		else animation.addByPrefix(colArray[noteData] + 'Scroll', colArray[noteData] + '0');
 
-		setGraphicSize(Std.int(width * 0.7));
+		scale.set(0.7, 0.7);
 		updateHitbox();
 	}
 

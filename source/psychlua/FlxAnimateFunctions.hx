@@ -2,7 +2,7 @@ package psychlua;
 
 import openfl.utils.Assets;
 
-#if (LUA_ALLOWED && flxanimate)
+#if (LUA_ALLOWED && flixel_animate)
 class FlxAnimateFunctions
 {
 	public static function implement(funk:FunkinLua)
@@ -29,13 +29,13 @@ class FlxAnimateFunctions
 			if(spr != null) Paths.loadAnimateAtlas(spr, folderOrImg, spriteJson, animationJson);
 		});
 		
-		Lua_helper.add_callback(lua, "addAnimationBySymbol", function(tag:String, name:String, symbol:String, ?framerate:Float = 24, ?loop:Bool = false, ?matX:Float = 0, ?matY:Float = 0)
+		Lua_helper.add_callback(lua, "addAnimationBySymbol", function(tag:String, name:String, symbol:String, ?framerate:Float = 24, ?loop:Bool = false)
 		{
 			var obj:FlxAnimate = cast MusicBeatState.getVariables().get(tag);
 			if(obj == null) return false;
 
-			obj.anim.addBySymbol(name, symbol, framerate, loop, matX, matY);
-			if(obj.anim.curSymbol == null)
+			obj.anim.addBySymbol(name, symbol, framerate, loop);
+			if(obj.anim.curAnim == null)
 			{
 				var obj2:ModchartAnimateSprite = cast (obj, ModchartAnimateSprite);
 				if(obj2 != null) obj2.playAnim(name, true); //is ModchartAnimateSprite
@@ -44,7 +44,7 @@ class FlxAnimateFunctions
 			return true;
 		});
 
-		Lua_helper.add_callback(lua, "addAnimationBySymbolIndices", function(tag:String, name:String, symbol:String, ?indices:Any = null, ?framerate:Float = 24, ?loop:Bool = false, ?matX:Float = 0, ?matY:Float = 0)
+		Lua_helper.add_callback(lua, "addAnimationBySymbolIndices", function(tag:String, name:String, symbol:String, ?indices:Any = null, ?framerate:Float = 24, ?loop:Bool = false)
 		{
 			var obj:FlxAnimate = cast MusicBeatState.getVariables().get(tag);
 			if(obj == null) return false;
@@ -61,8 +61,50 @@ class FlxAnimateFunctions
 				indices = myIndices;
 			}
 
-			obj.anim.addBySymbolIndices(name, symbol, indices, framerate, loop, matX, matY);
-			if(obj.anim.curSymbol == null)
+			obj.anim.addBySymbolIndices(name, symbol, indices, framerate, loop);
+			if(obj.anim.curAnim == null)
+			{
+				var obj2:ModchartAnimateSprite = cast (obj, ModchartAnimateSprite);
+				if(obj2 != null) obj2.playAnim(name, true); //is ModchartAnimateSprite
+				else obj.anim.play(name, true);
+			}
+			return true;
+		});
+
+		Lua_helper.add_callback(lua, "addAnimationByLabel", function(tag:String, name:String, label:String, ?framerate:Float = 24, ?loop:Bool = false)
+		{
+			var obj:FlxAnimate = cast MusicBeatState.getVariables().get(tag);
+			if(obj == null) return false;
+
+			obj.anim.addByFrameLabel(name, label, framerate, loop);
+			if(obj.anim.curAnim == null)
+			{
+				var obj2:ModchartAnimateSprite = cast (obj, ModchartAnimateSprite);
+				if(obj2 != null) obj2.playAnim(name, true); //is ModchartAnimateSprite
+				else obj.anim.play(name, true);
+			}
+			return true;
+		});
+
+		Lua_helper.add_callback(lua, "addAnimationByLabelIndices", function(tag:String, name:String, label:String, ?indices:Any = null, ?framerate:Float = 24, ?loop:Bool = false)
+		{
+			var obj:FlxAnimate = cast MusicBeatState.getVariables().get(tag);
+			if(obj == null) return false;
+
+			if(indices == null)
+				indices = [0];
+			else if(Std.isOfType(indices, String))
+			{
+				var strIndices:Array<String> = cast (indices, String).trim().split(',');
+				var myIndices:Array<Int> = [];
+				for (i in 0...strIndices.length) {
+					myIndices.push(Std.parseInt(strIndices[i]));
+				}
+				indices = myIndices;
+			}
+
+			obj.anim.addByFrameLabelIndices(name, label, indices, framerate, loop);
+			if(obj.anim.curAnim == null)
 			{
 				var obj2:ModchartAnimateSprite = cast (obj, ModchartAnimateSprite);
 				if(obj2 != null) obj2.playAnim(name, true); //is ModchartAnimateSprite

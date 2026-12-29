@@ -2123,6 +2123,7 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 			var addedAnim:AnimArray = {
 				anim: animationInputText.text,
 				name: animationNameInputText.text,
+				label: null,
 				fps: Math.round(animationFramerate.value),
 				loop: animationLoopCheckBox.checked,
 				indices: indices,

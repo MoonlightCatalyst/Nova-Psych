@@ -574,7 +574,7 @@ class WeekEditorFreeplayState extends MusicBeatState implements PsychUIEventHand
 			songText.scaleX = Math.min(1, 980 / songText.width);
 			songText.snapToPosition();
 
-			var icon:HealthIcon = new HealthIcon(weekFile.songs[i][1]);
+			var icon:HealthIcon = new HealthIcon(weekFile.songs[i][1], false, false);
 			icon.sprTracker = songText;
 
 			// using a FlxGroup is too much fuss!
@@ -637,7 +637,7 @@ class WeekEditorFreeplayState extends MusicBeatState implements PsychUIEventHand
 		if(id == PsychUIInputText.CHANGE_EVENT && (sender is PsychUIInputText))
 		{
 			weekFile.songs[curSelected][1] = iconInputText.text;
-			iconArray[curSelected].changeIcon(iconInputText.text);
+			iconArray[curSelected].changeIcon(iconInputText.text, false);
 		}
 		else if(id == PsychUINumericStepper.CHANGE_EVENT && (sender is PsychUINumericStepper))
 		{
@@ -688,6 +688,19 @@ class WeekEditorFreeplayState extends MusicBeatState implements PsychUIEventHand
 
 		iconInputText = new PsychUIInputText(10, bgColorStepperR.y + 70, 100, '', 8);
 
+		var decideIconColor:PsychUIButton = new PsychUIButton(pasteColor.x, iconInputText.y - 3, "Get Icon Color", function() {
+			try {
+				var coolColor:FlxColor = FlxColor.fromInt(CoolUtil.dominantColor(iconArray[curSelected]));
+				bgColorStepperR.value = coolColor.red;
+				bgColorStepperG.value = coolColor.green;
+				bgColorStepperB.value = coolColor.blue;
+				updateBG();
+			} catch(e) {
+				trace(e);
+				trace(e.details());
+			}
+		});
+
 		var hideFreeplayCheckbox:PsychUICheckBox = new PsychUICheckBox(10, iconInputText.y + 30, "Hide Week from Freeplay?", 100);
 		hideFreeplayCheckbox.checked = weekFile.hideFreeplay;
 		hideFreeplayCheckbox.onClick = function()
@@ -703,6 +716,7 @@ class WeekEditorFreeplayState extends MusicBeatState implements PsychUIEventHand
 		tab_group.add(bgColorStepperB);
 		tab_group.add(copyColor);
 		tab_group.add(pasteColor);
+		tab_group.add(decideIconColor);
 		tab_group.add(iconInputText);
 		tab_group.add(hideFreeplayCheckbox);
 	}
