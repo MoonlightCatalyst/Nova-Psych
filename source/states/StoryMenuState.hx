@@ -288,8 +288,11 @@ class StoryMenuState extends MusicBeatState
 		for (num => item in grpWeekText.members)
 			item.y = FlxMath.lerp(item.targetY - offY + 480, item.y, Math.exp(-elapsed * 10.2));
 
-		for (num => lock in grpLocks.members)
-			lock.y = grpWeekText.members[lock.ID].y + grpWeekText.members[lock.ID].height/2 - lock.height/2;
+		for (num => lock in grpLocks.members) {
+			var weekText = grpWeekText.getFirst(weekText -> weekText.ID == lock.ID);
+			lock.y = weekText.y + weekText.height/2 - lock.height/2;
+		}
+			
 	}
 
 	var movedBack:Bool = false;
