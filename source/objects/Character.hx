@@ -162,11 +162,12 @@ class Character extends FlxAnimate
 		#if flixel_animate
 		else
 		{
-			useRenderTexture = true;
 			atlas = new FlxAnimate();
 			try
 			{
 				Paths.loadAnimateAtlas(atlas, json.image);
+				atlas.useRenderTexture = true;
+				atlas.applyStageMatrix = true;
 			}
 			catch(e:haxe.Exception)
 			{
